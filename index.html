@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#08060a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>HAUNTED LIBRARY — 2D Horror Adventure</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Portrait Orientation Warning for Mobile -->
+  <div id="rotate-overlay" class="rotate-overlay" aria-hidden="true">
+    <div class="rotate-box">
+      <div class="rotate-icon">📱</div>
+      <h2>ROTATE DEVICE TO LANDSCAPE</h2>
+      <p>HAUNTED LIBRARY is designed for horizontal landscape play.</p>
+      <button id="btn-dismiss-rotate" class="btn btn-secondary" type="button">Play Anyway</button>
+    </div>
+  </div>
+
+  <!-- Main Game Viewport -->
+  <div id="game-shell" class="game-shell">
+    <canvas id="game-canvas" width="960" height="540"></canvas>
+
+    <!-- Atmospheric Vignette & Damage Overlay -->
+    <div id="danger-vignette" class="danger-vignette"></div>
+
+    <!-- Floating Lore / Toast Banner -->
+    <div id="toast-banner" class="toast-banner hidden" role="status" aria-live="polite"></div>
+
+    <!-- IN-GAME HUD -->
+    <div id="hud" class="hud hidden">
+      <div class="hud-top-left">
+        <div class="hud-card hud-health" title="Health (Lives)">
+          <span class="hud-label">LIVES</span>
+          <div id="hud-hearts" class="hud-hearts">
+            <span class="heart alive">♥</span>
+            <span class="heart alive">♥</span>
+            <span class="heart alive">♥</span>
+          </div>
+        </div>
+
+        <div class="hud-card hud-battery" title="Flashlight Battery">
+          <span class="hud-label">LIGHT</span>
+          <div class="battery-bar">
+            <div id="hud-battery-fill" class="battery-fill"></div>
+          </div>
+          <span id="hud-battery-pct" class="hud-val">100%</span>
+        </div>
+
+        <div class="hud-card hud-inventory" title="Collected Items & Keys">
+          <span class="hud-label">ITEMS</span>
+          <div id="hud-inventory-list" class="inventory-list">
+            <span class="inv-empty">None</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-top-center">
+        <div class="hud-level-badge" id="hud-level-name">LEVEL 1 — THE ENTRANCE</div>
+        <div class="hud-objective" id="hud-objective">Objective: Explore the entrance</div>
+      </div>
+
+      <div class="hud-top-right">
+        <button id="btn-hud-sound" class="hud-icon-btn" type="button" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+        <button id="btn-hud-fullscreen" class="hud-icon-btn" type="button" title="Fullscreen" aria-label="Toggle Fullscreen">⛶</button>
+        <button id="btn-hud-pause" class="hud-icon-btn hud-pause-btn" type="button" title="Pause Game" aria-label="Pause Game">⏸</button>
+      </div>
+
+      <!-- Hidden Status Indicator -->
+      <div id="hud-hidden-badge" class="hud-hidden-badge hidden">
+        👁 HIDDEN IN SHADOWS — PRESS HIDE OR MOVE TO EXIT
+      </div>
+
+      <!-- Chase Warning Indicator -->
+      <div id="hud-chase-badge" class="hud-chase-badge hidden">
+        ⚠ RUN! ESCAPE TO THE MAIN ENTRANCE!
+      </div>
+    </div>
+
+    <!-- MOBILE TOUCH CONTROLS OVERLAY -->
+    <div id="touch-controls" class="touch-controls hidden" aria-label="Touch Controls">
+      <div class="touch-left">
+        <button id="touch-left" class="touch-btn touch-dir" type="button" aria-label="Move Left">
+          <span class="t-icon">◀</span>
+          <span class="t-lbl">LEFT</span>
+        </button>
+        <button id="touch-right" class="touch-btn touch-dir" type="button" aria-label="Move Right">
+          <span class="t-icon">▶</span>
+          <span class="t-lbl">RIGHT</span>
+        </button>
+      </div>
+
+      <div class="touch-right">
+        <div class="touch-action-row">
+          <button id="touch-flashlight" class="touch-btn touch-small" type="button" aria-label="Toggle Flashlight">
+            <span class="t-icon">🔦</span>
+            <span class="t-lbl">LIGHT</span>
+          </button>
+          <button id="touch-hide" class="touch-btn touch-action" type="button" aria-label="Hide">
+            <span class="t-icon">🛡</span>
+            <span class="t-lbl">HIDE</span>
+          </button>
+        </div>
+        <div class="touch-action-row">
+          <button id="touch-interact" class="touch-btn touch-action touch-interact" type="button" aria-label="Interact">
+            <span class="t-icon">🗝</span>
+            <span class="t-lbl">USE</span>
+          </button>
+          <button id="touch-jump" class="touch-btn touch-action touch-jump" type="button" aria-label="Jump">
+            <span class="t-icon">▲</span>
+            <span class="t-lbl">JUMP</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MAIN MENU -->
+    <div id="screen-menu" class="overlay-screen">
+      <div class="menu-backdrop-glow"></div>
+      <div class="menu-panel">
+        <div class="title-eyebrow">MIDNIGHT ARCHIVES • 1894</div>
+        <h1 class="game-title">HAUNTED LIBRARY</h1>
+        <p class="game-subtitle">Find the missing research journal. Survive the Ghost Librarian.</p>
+
+        <div class="menu-buttons">
+          <button id="btn-play" class="btn btn-primary" type="button">▶ PLAY GAME</button>
+          <button id="btn-continue" class="btn btn-crimson hidden" type="button">↻ CONTINUE (LVL 1)</button>
+          <button id="btn-levels" class="btn btn-secondary" type="button">🗝 LEVEL SELECT</button>
+          <div class="menu-row-2">
+            <button id="btn-how-to" class="btn btn-secondary" type="button">📖 HOW TO PLAY</button>
+            <button id="btn-settings" class="btn btn-secondary" type="button">⚙ SETTINGS</button>
+          </div>
+          <div class="menu-row-2">
+            <button id="btn-menu-sound" class="btn btn-ghost" type="button">🔊 SOUND: ON</button>
+            <button id="btn-menu-fullscreen" class="btn btn-ghost" type="button">⛶ FULLSCREEN</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEVEL SELECT -->
+    <div id="screen-levels" class="overlay-screen hidden">
+      <div class="modal-card modal-wide">
+        <div class="modal-header">
+          <h2>SELECT CHAPTER</h2>
+          <button id="btn-levels-back" class="btn btn-ghost btn-sm" type="button">✕ BACK</button>
+        </div>
+        <div id="level-grid" class="level-grid"></div>
+      </div>
+    </div>
+
+    <!-- HOW TO PLAY -->
+    <div id="screen-howto" class="overlay-screen hidden">
+      <div class="modal-card modal-wide">
+        <div class="modal-header">
+          <h2>HOW TO SURVIVE</h2>
+          <button id="btn-howto-back" class="btn btn-ghost btn-sm" type="button">✕ CLOSE</button>
+        </div>
+        <div class="howto-grid">
+          <div class="howto-box">
+            <h3>🎮 CONTROLS</h3>
+            <ul>
+              <li><strong>Move:</strong> Arrow Keys / A &amp; D (or Left/Right touch buttons)</li>
+              <li><strong>Jump:</strong> Space / W / Up Arrow (or JUMP button)</li>
+              <li><strong>Interact:</strong> E (or USE button) — Doors, keys, clues &amp; puzzles</li>
+              <li><strong>Hide:</strong> H (or HIDE button) — Slip inside cupboards &amp; alcoves</li>
+              <li><strong>Flashlight:</strong> F (or LIGHT button) — Conserve battery!</li>
+            </ul>
+          </div>
+          <div class="howto-box">
+            <h3>👻 ENTITIES &amp; TIPS</h3>
+            <ul>
+              <li><strong>Ghost Librarian:</strong> Patrols halls, phases in darkness, and chases if she spots your light. Hide to lose her!</li>
+              <li><strong>Shadow Creature:</strong> Rushes through dark rooms. Hide inside a cupboard until it passes.</li>
+              <li><strong>Haunted Books:</strong> Flying cursed tomes. Jump over or time your dash past them.</li>
+              <li><strong>Clues &amp; Puzzles:</strong> Read glowing notes carefully — every puzzle has visual clues nearby.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div id="screen-settings" class="overlay-screen hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2>SETTINGS</h2>
+          <button id="btn-settings-back" class="btn btn-ghost btn-sm" type="button">✕ CLOSE</button>
+        </div>
+        <div class="settings-list">
+          <div class="setting-row">
+            <span>Sound Effects &amp; Music</span>
+            <button id="btn-setting-sound" class="btn btn-secondary btn-sm" type="button">ON</button>
+          </div>
+          <div class="setting-row">
+            <label for="slider-volume">Master Volume</label>
+            <input id="slider-volume" type="range" min="0" max="100" value="75" />
+          </div>
+          <div class="setting-row">
+            <span>Touch Controls Overlay</span>
+            <button id="btn-setting-touch" class="btn btn-secondary btn-sm" type="button">AUTO</button>
+          </div>
+          <div class="setting-row">
+            <span>Screen Shake Effects</span>
+            <button id="btn-setting-shake" class="btn btn-secondary btn-sm" type="button">ON</button>
+          </div>
+          <div class="setting-row">
+            <span>Reset Saved Progress</span>
+            <button id="btn-reset-save" class="btn btn-danger btn-sm" type="button">RESET DATA</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAUSE MENU -->
+    <div id="screen-pause" class="overlay-screen hidden">
+      <div class="modal-card">
+        <h2 class="modal-title-center">GAME PAUSED</h2>
+        <p class="modal-sub" id="pause-level-label">Level 1 — The Entrance</p>
+        <div class="menu-buttons">
+          <button id="btn-resume" class="btn btn-primary" type="button">▶ RESUME</button>
+          <button id="btn-restart-level" class="btn btn-secondary" type="button">↻ RESTART LEVEL</button>
+          <button id="btn-pause-sound" class="btn btn-secondary" type="button">🔊 SOUND: ON</button>
+          <button id="btn-pause-menu" class="btn btn-danger" type="button">🏠 MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- LORE / NOTE READER MODAL -->
+    <div id="screen-note" class="overlay-screen hidden">
+      <div class="modal-card modal-parchment">
+        <div class="modal-header">
+          <h2 id="note-title">TORN JOURNAL PAGE</h2>
+          <span class="pause-tag">TIME PAUSED</span>
+        </div>
+        <div id="note-body" class="note-body"></div>
+        <div class="modal-footer">
+          <button id="btn-note-close" class="btn btn-primary" type="button">CONTINUE</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- INTERACTIVE PUZZLE MODAL -->
+    <div id="screen-puzzle" class="overlay-screen hidden">
+      <div class="modal-card modal-wide modal-puzzle">
+        <div class="modal-header">
+          <h2 id="puzzle-title">ANCIENT MECHANISM</h2>
+          <span class="pause-tag">TIME PAUSED</span>
+        </div>
+        <p id="puzzle-clue" class="puzzle-clue"></p>
+        <div id="puzzle-stage" class="puzzle-stage"></div>
+        <p id="puzzle-feedback" class="puzzle-feedback"></p>
+        <div class="modal-footer puzzle-footer">
+          <button id="btn-puzzle-reset" class="btn btn-ghost btn-sm" type="button">↻ RESET</button>
+          <button id="btn-puzzle-cancel" class="btn btn-secondary btn-sm" type="button">✕ STEP BACK</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEVEL COMPLETE SCREEN -->
+    <div id="screen-level-clear" class="overlay-screen hidden">
+      <div class="modal-card">
+        <div class="title-eyebrow">CHECKPOINT SAVED</div>
+        <h2 id="clear-title" class="modal-title-center">CHAPTER COMPLETE</h2>
+        <p id="clear-story" class="story-text"></p>
+        <div id="clear-stats" class="stats-row"></div>
+        <div class="menu-buttons">
+          <button id="btn-next-level" class="btn btn-primary" type="button">▶ NEXT CHAPTER</button>
+          <button id="btn-clear-menu" class="btn btn-ghost" type="button">🏠 MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- GAME OVER SCREEN -->
+    <div id="screen-gameover" class="overlay-screen hidden">
+      <div class="modal-card modal-danger">
+        <div class="title-eyebrow danger-text">CONSUMED BY THE ARCHIVE</div>
+        <h2 class="modal-title-center danger-text">GAME OVER</h2>
+        <p id="gameover-reason" class="story-text">The Ghost Librarian claimed another midnight intruder.</p>
+        <div class="menu-buttons">
+          <button id="btn-retry" class="btn btn-crimson" type="button">↻ TRY AGAIN</button>
+          <button id="btn-gameover-menu" class="btn btn-secondary" type="button">🏠 MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- VICTORY SCREEN -->
+    <div id="screen-victory" class="overlay-screen hidden">
+      <div class="modal-card modal-wide modal-victory">
+        <div class="title-eyebrow gold-text">ESCAPED AT DAWN • TRUTH REVEALED</div>
+        <h2 class="modal-title-center gold-text">YOU ESCAPED THE HAUNTED LIBRARY!</h2>
+        <p class="story-text">
+          Clutching Eleanor Vance's Research Journal, you burst through the ancient oak doors as the first pale light of dawn shatters the curse.
+          Inside the pages lies the truth: the Ghost Librarian was never a monster — she sacrificed her mortal life in 1894 to seal the Forbidden Grimoire away from the world. With her final warning recovered, the archive can finally rest.
+        </p>
+        <div id="victory-stats" class="stats-row"></div>
+        <div class="menu-buttons">
+          <button id="btn-play-again" class="btn btn-primary" type="button">↻ PLAY FROM LEVEL 1</button>
+          <button id="btn-victory-levels" class="btn btn-secondary" type="button">🗝 LEVEL SELECT</button>
+          <button id="btn-victory-menu" class="btn btn-ghost" type="button">🏠 MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="audio.js"></script>
+  <script src="levels.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
